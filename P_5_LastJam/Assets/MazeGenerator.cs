@@ -17,21 +17,27 @@ public class MazeGenerator : MonoBehaviour
 
     private MazeCell[,] _mazeGrid;
 
-    void Start() 
+    public void Generate() 
     {
+        // Destroying original maze
+        if (_mazeGrid != null)
+        {
+            foreach (var cell in _mazeGrid)
+                if (cell != null) Destroy(cell.gameObject);
+        }
         _mazeGrid = new MazeCell[_mazeWidth, _mazeDepth];
 
         for (int x = 0; x < _mazeWidth; x++)
-        {
             for (int z = 0; z < _mazeDepth; z++)
-            {
                 _mazeGrid[x, z] = Instantiate(_mazeCellPrefab, new Vector3(x, 0, z), Quaternion.identity);
-            }
-        }
 
         GenerateMaze(null, _mazeGrid[0, 0]);
         GetComponent<NavMeshSurface>().BuildNavMesh();
+    }
 
+    void Start()
+    {
+        Generate();
     }
 
     private void GenerateMaze(MazeCell previousCell, MazeCell currentCell)

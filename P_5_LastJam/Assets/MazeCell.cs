@@ -19,6 +19,7 @@ public class MazeCell : MonoBehaviour
     [SerializeField]
     private GameObject _unvisitedBlock;
 
+
     public bool IsVisited { get; private set; }
 
     public void Visit()
@@ -45,6 +46,11 @@ public class MazeCell : MonoBehaviour
     public void ClearBackWall()
     {
         _backWall.SetActive(false);
+    }
+
+    public Vector3 GetCentrePosition()
+    {
+        return transform.position + new Vector3(0f, 0.5f, 0f);
     }
    
 }
