@@ -7,20 +7,29 @@ namespace Cart315.FirstPerson
     {
         [Header("Jumping")]
 
-        [Tooltip("Desired jump height")]
-        [SerializeField, Min(0)] float _jumpHeight = 1f;
+        [Tooltip("Normal single-tap jump height")]
+        [SerializeField, Min(0)] private float _jumpHeight = 1.2f;
+
+        [Tooltip("Higher jump height when double-tapping jump")]
+        [SerializeField, Min(0)] private float _highJumpHeight = 3.0f;
+
+        [Tooltip("Max seconds between two taps to count as a double-tap")]
+        [SerializeField, Range(0.1f, 0.5f)] private float _doubleTapWindow = 0.25f;
 
         [Tooltip("Jump buffer time to forgive bad timing jump attempts. A jump pressed this many seconds before landing still happens")]
-        [SerializeField][Range(0, 0.2f)] float _jumpBufferTime = 0.15f;
+        [SerializeField][Range(0, 0.2f)] private float _jumpBufferTime = 0.15f;
 
         [Tooltip("Jump grace time to allow jumping even after not being grounded")]
-        [SerializeField] float _jumpGroundGraceTime = 0.2f;
+        [SerializeField] private float _jumpGroundGraceTime = 0.2f;
 
         private FPController _player;
         private FPInputManager _input;
         private bool _tryingToJump;
         private float _lastJumpPressTime = float.NegativeInfinity;     // Not 0, otherwise the buffer would trigger a jump right at the start
         private float _lastGroundedTime = float.NegativeInfinity;
+
+        private float _lastTapTime = float.NegativeInfinity;
+        private bool _usedDoubleJump = false;
 
         private void Awake()
         {
@@ -52,7 +61,14 @@ namespace Cart315.FirstPerson
         /// <param name="isGrounded"></param>
         private void OnGroundStateChange(bool isGrounded)
         {
-            if (!isGrounded) _lastGroundedTime = Time.time;
+            if (!isGrounded)
+            {
+                _lastGroundedTime = Time.time;
+            }
+            else
+            {
+                _usedDoubleJump = false;
+            }
         }
 
         /// <summary>
@@ -60,6 +76,19 @@ namespace Cart315.FirstPerson
         /// </summary>
         private void OnJump()
         {
+            // Check if this press happened quickly after the previous tap
+            bool isDoubleTap = (Time.time - _lastTapTime) <= _doubleTapWindow;
+            _lastJumpPressTime = Time.time;
+
+            // If already in the air from the first tap and double tapped quickly = boos to high jump
+            if (isDoubleTap && _player.IsJumping && !_usedDoubleJump && !_player.IsOnSlope)
+            {
+                _player.Velocity.y = Mathf.Sqrt(-2f * Physics.gravity.y * _player.GravityMultiplier * _highJumpHeight);
+                _usedDoubleJump = true;
+                _tryingToJump = false;
+                return;
+            }
+
             _tryingToJump = true;
             _lastJumpPressTime = Time.time;
         }
@@ -85,7 +114,11 @@ namespace Cart315.FirstPerson
             }
 
             // Resets IsJumping if player is grounded
-            if (_player.IsGrounded) _player.IsJumping = false;
+            if (_player.IsGrounded)
+            {
+                _player.IsJumping = false;
+                _usedDoubleJump = false;
+            }
 
             // Checks if player was trying to jump during the jump buffer time
             bool wasTryingToJump = Time.time - _lastJumpPressTime < _jumpBufferTime;
@@ -100,7 +133,7 @@ namespace Cart315.FirstPerson
             // Sets his vertical velocity to perform the jump (set, not add, so a coyote time jump while already falling is not weaker)
             if (!_player.IsOnSlope && !_player.IsJumping && isOrWasTryingToJump && isOrWasGrounded)
             {
-                _player.Velocity.y = Mathf.Sqrt(-2 * Physics.gravity.y * _player.GravityMultiplier * _jumpHeight);
+                _player.Velocity.y = Mathf.Sqrt(-2f * Physics.gravity.y * _player.GravityMultiplier * _jumpHeight);
                 _player.IsJumping = true;
                 _lastJumpPressTime = float.NegativeInfinity;      // Consume the buffered press so it can't trigger a second jump
             }
