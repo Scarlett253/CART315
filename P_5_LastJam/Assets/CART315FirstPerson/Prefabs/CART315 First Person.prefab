@@ -282,6 +282,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Cart315.FirstPerson::Cart315.FirstPerson.FPSprinting
   _speedMultiplier: 1.5
+  _sprintDuration: 8
+  _rechargeDuration: 20
+  _energyBar: {fileID: 0}
+  _playerCamera: {fileID: 9200688862863631350}
+  _sprintFOV: 85
+  _defaultFOV: 70
+  _fovSmoothSpeed: 8
 --- !u!114 &3837351831601788211
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -295,6 +302,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Cart315.FirstPerson::Cart315.FirstPerson.FPJumping
   _jumpHeight: 1
+  _highJumpHeight: 3
+  _doubleTapWindow: 0.25
   _jumpBufferTime: 0.15
   _jumpGroundGraceTime: 0.2
 --- !u!114 &5856394514190234186

@@ -14,6 +14,12 @@ namespace Cart315.FirstPerson
         [SerializeField] private float _rechargeDuration = 20f; //Seconds to refill
         [SerializeField] private Slider _energyBar; //Drag UI slider here
 
+        [Header("Camera FOV Rush")]
+        [SerializeField] private Camera _playerCamera;
+        [SerializeField] private float _sprintFOV = 85f;
+        [SerializeField] private float _defaultFOV = 70f;
+        [SerializeField] private float _fovSmoothSpeed = 8f;
+
         private FPController _player;
         private FPInputManager _input;
         private float _currentStamina = 1f; // 1 = 100% full, 0 = empty
@@ -23,6 +29,12 @@ namespace Cart315.FirstPerson
         {
             _player = GetComponent<FPController>();
             _input = GetComponent<FPInputManager>();
+
+            // Automatically grab your camera's starting FOV if assigned
+            if (_playerCamera != null)
+            {
+                _defaultFOV = _playerCamera.fieldOfView;
+            }
         }
 
         private void OnEnable() => _player.OnBeforeMove += PrepareForSprint;
@@ -32,8 +44,9 @@ namespace Cart315.FirstPerson
         private void Update()
         {
             bool wantsToSprint = _input.SprintInput && _input.MovementInput.y > 0.1f && !_player.IsJumping;
+            bool isActivelySprinting = wantsToSprint && !_isExhausted && _currentStamina > 0f;
 
-            if (wantsToSprint && !_isExhausted && _currentStamina > 0f)
+            if (isActivelySprinting)
             {
                 // Drain 8sec
                 _currentStamina -= Time.deltaTime / _sprintDuration;
@@ -58,9 +71,15 @@ namespace Cart315.FirstPerson
             {
                 _energyBar.value = _currentStamina;
             }
+
+            // Smoothly zoom camera FOV when sprinting
+            if (_playerCamera != null)
+            {
+                float targetFOV = isActivelySprinting ? _sprintFOV : _defaultFOV;
+                _playerCamera.fieldOfView = Mathf.Lerp(_playerCamera.fieldOfView, targetFOV, Time.deltaTime * _fovSmoothSpeed);
+            }
         }
 
-      
         private void PrepareForSprint()
         {
             if (!_input.SprintInput || _player.IsJumping || _isExhausted || _currentStamina <= 0f) return;
