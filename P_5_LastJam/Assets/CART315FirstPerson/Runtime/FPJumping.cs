@@ -6,10 +6,10 @@ namespace Cart315.FirstPerson
     public class FPJumping : MonoBehaviour
     {
         [Header("Jumping")]
-        [Tooltip("Altura del primer salto (en el suelo)")]
+        [Tooltip("Height of the first jump (floor)")]
         [SerializeField, Min(0)] private float _jumpHeight = 1.2f;
 
-        [Tooltip("Altura del segundo salto (en el aire)")]
+        [Tooltip("Height of the second jump (air)")]
         [SerializeField, Min(0)] private float _highJumpHeight = 3.0f;
 
         [Tooltip("Jump buffer time to forgive bad timing jump attempts.")]
@@ -87,7 +87,7 @@ namespace Cart315.FirstPerson
                 return;
             }
 
-            // Solo reinicia cuando realmente toca el suelo y ya no va subiendo
+            // only restart when is touching the floor
             if (_player.IsGrounded && _player.Velocity.y <= 0.1f)
             {
                 _player.IsJumping = false;
@@ -101,7 +101,7 @@ namespace Cart315.FirstPerson
             bool isOrWasTryingToJump = _tryingToJump || (wasTryingToJump && _player.IsGrounded);
             bool isOrWasGrounded = _player.IsGrounded || wasGrounded;
 
-            // 1. PRIMER SALTO (en el suelo)
+            // First jump
             if (!_player.IsOnSlope && !_player.IsJumping && isOrWasTryingToJump && isOrWasGrounded)
             {
                 _player.Velocity.y = Mathf.Sqrt(-2f * Physics.gravity.y * _player.GravityMultiplier * _jumpHeight);
@@ -111,7 +111,7 @@ namespace Cart315.FirstPerson
                 return;
             }
 
-            // 2. SEGUNDO SALTO EN EL AIRE (tap en el aire = salto más alto)
+            // Second jump
             if (_tryingToJump && !_player.IsGrounded && (_player.IsJumping || _hasLeftGround) && !_usedDoubleJump && !_player.IsOnSlope)
             {
                 _player.Velocity.y = Mathf.Sqrt(-2f * Physics.gravity.y * _player.GravityMultiplier * _highJumpHeight);
