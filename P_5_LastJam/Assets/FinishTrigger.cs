@@ -14,6 +14,9 @@ public class FinishTrigger : MonoBehaviour
     [SerializeField] private TextMeshProUGUI _lapsText;
     [SerializeField] private TextMeshProUGUI _timerText;
 
+    [Header("Game Manager")]
+    [SerializeField] private GameManager _gameManager;
+
     [Header("Anti-Cheat (Checkpoints & Direction)")]
     [SerializeField] private int _totalCheckpoints = 2;
     [SerializeField] private GameObject _wrongWayWarningObject;
@@ -47,11 +50,37 @@ public class FinishTrigger : MonoBehaviour
 
         if (_remainingTime <= 0f)
         {
-            _remainingTime = 0f;
-            _raceEnded = true;
+            EndRace();
         }
 
         UpdateTimerDisplay();
+    }
+
+    private void EndRace()
+    {
+        _remainingTime = 0f;
+        _raceEnded = true;
+        UpdateTimerDisplay();
+
+        if (_gameManager != null)
+        {
+            _gameManager.TriggerGameOver(_completedLaps);
+        }
+    }
+
+    public void DeductTime(float seconds)
+    {
+        if (!_raceStarted || _raceEnded) return;
+
+        _remainingTime -= seconds;
+        if (_remainingTime <= 0f)
+        {
+            EndRace();
+        }
+        else
+        {
+            UpdateTimerDisplay();
+        }
     }
 
     public void ReachCheckpoint(int index)
@@ -98,8 +127,7 @@ public class FinishTrigger : MonoBehaviour
             return;
         }
 
-        // 3. Moving WITH the blue arrow, but didn't finish all checkpoints yet:
-        // Do NOT count a lap, and do NOT pop up the warning since they are heading the right way
+        // 3. Moving WITH the blue arrow, but didn't finish all checkpoints yet
         if (_currentCheckpoint < _totalCheckpoints)
         {
             return;
